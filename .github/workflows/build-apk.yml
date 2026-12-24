@@ -16,10 +16,9 @@ jobs:
       - name: Unpack StudyVault_Pro_Final_APK.zip
         run: |
           if [ -f StudyVault_Pro_Final_APK.zip ]; then
-            mkdir -p _zip_unpack
+            mkdir -p _zip_unpack www
             unzip -o StudyVault_Pro_Final_APK.zip -d _zip_unpack
             cp -f _zip_unpack/capacitor.config.json . 2>/dev/null || true
-            mkdir -p www
             cp -rf _zip_unpack/www/* www/ 2>/dev/null || true
           fi
 
@@ -51,7 +50,7 @@ jobs:
           fi
           npx cap sync android
 
-      - name: Inject Native Study Timer Widget & Real-Time Bridge
+      - name: Inject Native Study Timer Widget
         run: |
           PKG_DIR="android/app/src/main/java/com/karamveer/studyvault"
           RES_LAYOUT="android/app/src/main/res/layout"
@@ -184,23 +183,7 @@ jobs:
           }
           EOF
 
-          python3 - << 'PYEOF'
-          path = "android/app/src/main/AndroidManifest.xml"
-          with open(path, "r") as f:
-              txt = f.read()
-          if "StudyWidgetProvider" not in txt:
-              receiver = '''        <receiver android:name=".StudyWidgetProvider" android:exported="true">
-              <intent-filter>
-                  <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                  <action android:name="com.karamveer.studyvault.ACTION_TOGGLE" />
-              </intent-filter>
-              <meta-data android:name="android.appwidget.provider" android:resource="@xml/study_widget_info" />
-          </receiver>
-      </application>'''
-              txt = txt.replace("</application>", receiver)
-          with open(path, "w") as f:
-              f.write(txt)
-          PYEOF
+          python3 -c 'p="android/app/src/main/AndroidManifest.xml"; s=open(p).read(); r="        <receiver android:name=\".StudyWidgetProvider\" android:exported=\"true\"><intent-filter><action android:name=\"android.appwidget.action.APPWIDGET_UPDATE\"/><action android:name=\"com.karamveer.studyvault.ACTION_TOGGLE\"/></intent-filter><meta-data android:name=\"android.appwidget.provider\" android:resource=\"@xml/study_widget_info\"/></receiver>\n    </application>"; open(p,"w").write(s.replace("    </application>",r) if "StudyWidgetProvider" not in s else s)'
 
       - name: Build Debug APK
         run: |
